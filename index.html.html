@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>音楽理論の教科書 — ゼロからすべてへ</title>
+<style>
+/* ============ Tokens : Nocturne ============ */
+:root{
+  --bg:#15141d; --raised:#1e1c29; --raised2:#272435;
+  --ink:#ECE8E0; --ink-soft:#B3AEC2; --ink-faint:#726E84;
+  --gold:#E3A85A; --gold-soft:rgba(227,168,90,.14); --gold-line:rgba(227,168,90,.38);
+  --violet:#9D97DA; --violet-soft:rgba(157,151,218,.13);
+  --line:rgba(236,232,224,.12); --staff:rgba(236,232,224,.20);
+  --serif:"Hiragino Mincho ProN","Yu Mincho","YuMincho","MS PMincho",serif;
+  --sans:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic","Noto Sans JP",system-ui,sans-serif;
+  --mono:"SFMono-Regular","SF Mono",Menlo,Consolas,"Courier New",monospace;
+  --maxw:680px;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme]){
+    --bg:#F4F0E6; --raised:#FBF8F0; --raised2:#EFE9DB;
+    --ink:#221F2A; --ink-soft:#5B5663; --ink-faint:#98919F;
+    --gold:#A06B22; --gold-soft:rgba(160,107,34,.12); --gold-line:rgba(160,107,34,.42);
+    --violet:#5C55A0; --violet-soft:rgba(92,85,160,.10);
+    --line:rgba(34,31,42,.12); --staff:rgba(34,31,42,.20);
+  }
+}
+[data-theme="light"]{
+  --bg:#F4F0E6; --raised:#FBF8F0; --raised2:#EFE9DB;
+  --ink:#221F2A; --ink-soft:#5B5663; --ink-faint:#98919F;
+  --gold:#A06B22; --gold-soft:rgba(160,107,34,.12); --gold-line:rgba(160,107,34,.42);
+  --violet:#5C55A0; --violet-soft:rgba(92,85,160,.10);
+  --line:rgba(34,31,42,.12); --staff:rgba(34,31,42,.20);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:var(--sans); font-size:17px; line-height:1.95;
+  font-feature-settings:"palt"; text-rendering:optimizeLegibility;
+  -webkit-font-smoothing:antialiased;
+}
+/* ============ Progress + Topbar ============ */
+.progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:60;background:transparent}
+.progress > i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--violet),var(--gold))}
+.topbar{
+  position:fixed;top:0;left:0;right:0;z-index:50;height:52px;
+  display:flex;align-items:center;gap:10px;padding:0 14px;
+  padding-top:env(safe-area-inset-top);
+  background:color-mix(in srgb,var(--bg) 86%,transparent);
+  backdrop-filter:saturate(140%) blur(12px);
+  -webkit-backdrop-filter:saturate(140%) blur(12px);
+  border-bottom:1px solid var(--line);
+}
+.topbar .brand{font-family:var(--serif);font-size:16px;letter-spacing:.04em;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .brand b{color:var(--gold);font-weight:400}
+.iconbtn{
+  appearance:none;border:1px solid var(--line);background:var(--raised);
+  color:var(--ink);font-family:var(--sans);font-size:13px;letter-spacing:.06em;
+  height:34px;padding:0 13px;border-radius:999px;cursor:pointer;white-space:nowrap;
+}
+.iconbtn:active{transform:translateY(1px)}
+.iconbtn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* ============ TOC drawer ============ */
+.scrim{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.open{opacity:1;pointer-events:auto}
+.drawer{
+  position:fixed;z-index:71;top:0;bottom:0;right:0;width:min(85vw,380px);
+  background:var(--raised);border-left:1px solid var(--line);
+  transform:translateX(102%);transition:transform .3s cubic-bezier(.4,0,.2,1);
+  overflow-y:auto;padding:calc(env(safe-area-inset-top) + 18px) 0 40px;
+  -webkit-overflow-scrolling:touch;
+}
+.drawer.open{transform:translateX(0)}
+.drawer h4{font-family:var(--serif);margin:0 22px 4px;font-size:15px;color:var(--gold);letter-spacing:.08em}
+.drawer .close{position:sticky;top:0;float:right;margin:0 18px 0 0}
+.toc-part{display:block;font-family:var(--serif);font-size:15px;color:var(--ink);padding:14px 22px 4px;letter-spacing:.04em}
+.toc-part .num{font-family:var(--mono);color:var(--violet);font-size:12px;margin-right:8px}
+.toc a{display:block;color:var(--ink-soft);text-decoration:none;font-size:14px;padding:6px 22px 6px 40px;line-height:1.5}
+.toc a:active{color:var(--gold);background:var(--gold-soft)}
+.toc .div{height:1px;background:var(--line);margin:10px 22px}
+/* ============ FAB ============ */
+.fab{
+  position:fixed;z-index:40;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);
+  height:46px;padding:0 18px;border-radius:999px;border:1px solid var(--gold-line);
+  background:var(--raised);color:var(--gold);font-family:var(--serif);font-size:14px;letter-spacing:.1em;
+  box-shadow:0 6px 24px rgba(0,0,0,.3);cursor:pointer;
+}
+.fab:active{transform:translateY(1px)}
+/* ============ Book column ============ */
+.book{max-width:var(--maxw);margin:0 auto;padding:0 20px 120px}
+section{padding-top:60px}/* offset for fixed bar on anchor jump */
+/* Cover */
+.cover{padding-top:84px;min-height:78vh;display:flex;flex-direction:column;justify-content:center}
+.cover .kicker{font-family:var(--mono);font-size:12px;letter-spacing:.34em;color:var(--violet);text-transform:uppercase}
+.cover h1{font-family:var(--serif);font-weight:500;font-size:clamp(34px,9vw,52px);line-height:1.25;margin:.5em 0 .1em;letter-spacing:.02em}
+.cover h1 em{font-style:normal;color:var(--gold);display:block;font-size:.62em;margin-top:.25em}
+.cover .lede{color:var(--ink-soft);font-size:16px;max-width:30em;margin:1.4em 0 0}
+.cover .rule{margin:34px 0 0;height:1px;background:var(--line)}
+.cover .meta{margin-top:18px;color:var(--ink-faint);font-size:13px;font-family:var(--mono);letter-spacing:.05em}
+/* Part divider — 5-line staff motif */
+.part{padding:120px 0 30px;text-align:center}
+.part .staff{height:46px;position:relative;margin:0 auto 26px;max-width:300px}
+.part .staff::before{content:"";position:absolute;inset:0;background-image:repeating-linear-gradient(var(--staff) 0 1px,transparent 1px 11px);background-size:100% 56px}
+.part .pnum{display:inline-block;position:relative;background:var(--bg);padding:0 16px;font-family:var(--mono);font-size:12px;letter-spacing:.3em;color:var(--gold);top:-38px}
+.part h2{font-family:var(--serif);font-weight:500;font-size:clamp(26px,7vw,38px);margin:.1em 0 .3em;letter-spacing:.04em}
+.part p{color:var(--ink-soft);font-size:15px;max-width:28em;margin:.4em auto 0}
+/* Section */
+.sec{border-top:1px solid var(--line)}
+.sec h3{font-family:var(--serif);font-weight:500;font-size:21px;line-height:1.5;margin:.2em 0 .8em;letter-spacing:.02em}
+.sec h3 .sn{font-family:var(--mono);font-size:12px;color:var(--violet);display:block;letter-spacing:.18em;margin-bottom:.5em}
+.sec h4{font-family:var(--sans);font-weight:700;font-size:16px;margin:1.7em 0 .5em;color:var(--ink)}
+p{margin:0 0 1.05em}
+.book strong{color:var(--gold);font-weight:700}
+.book em.t{font-style:normal;color:var(--violet);font-weight:700}
+ul,ol{margin:0 0 1.1em;padding-left:1.3em}
+li{margin:.25em 0}
+.nn{font-family:var(--mono);font-size:.92em;background:var(--raised2);padding:.06em .42em;border-radius:5px;letter-spacing:.02em;white-space:nowrap}
+/* Callout boxes */
+.box{background:var(--raised);border-radius:12px;padding:15px 17px;margin:1.3em 0;border-left:3px solid var(--violet)}
+.box .lbl{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--violet);margin-bottom:.4em;text-transform:uppercase}
+.box.point{border-left-color:var(--gold)}
+.box.point .lbl{color:var(--gold)}
+.box.try{border-left-color:var(--gold);background:var(--gold-soft)}
+.box.try .lbl{color:var(--gold)}
+.box p:last-child{margin-bottom:0}
+/* Play button */
+.play{
+  appearance:none;border:1px solid var(--gold-line);background:transparent;color:var(--gold);
+  font-family:var(--sans);font-size:13.5px;letter-spacing:.02em;line-height:1;
+  padding:9px 14px;border-radius:999px;cursor:pointer;margin:4px 6px 4px 0;
+  display:inline-flex;align-items:center;gap:7px;transition:background .15s,transform .05s;
+}
+.play::before{content:"";width:0;height:0;border-style:solid;border-width:5px 0 5px 8px;border-color:transparent transparent transparent var(--gold)}
+.play:active{transform:translateY(1px)}
+.play.playing{background:var(--gold-soft)}
+.play:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.playrow{margin:.6em 0 1.1em}
+/* Table */
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:1.2em 0;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:max-content}
+th,td{padding:9px 13px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+thead th{background:var(--raised2);font-family:var(--sans);font-weight:700;font-size:12.5px;letter-spacing:.04em;color:var(--ink-soft)}
+tbody tr:last-child td{border-bottom:none}
+td .nn{background:var(--raised2)}
+caption{caption-side:bottom;color:var(--ink-faint);font-size:12px;padding:8px 4px;text-align:left}
+/* Keyboard */
+.kbd{position:relative;height:128px;margin:1.2em 0 .4em;user-select:none;border-radius:8px;overflow:hidden}
+.kbd .w{position:absolute;top:0;bottom:0;width:14.2857%;background:linear-gradient(#fbfbf7,#ece9e0);border:1px solid #c7c3b6;border-radius:0 0 6px 6px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;color:#6a6657;font-family:var(--mono);font-size:11px;cursor:pointer}
+.kbd .w:active{background:linear-gradient(#efe7d2,#e2d9bf)}
+.kbd .b{position:absolute;top:0;height:62%;width:9%;background:linear-gradient(#3a3742,#1d1b24);border-radius:0 0 5px 5px;z-index:3;cursor:pointer;color:#cfc9d8;font-family:var(--mono);font-size:9px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;box-shadow:0 2px 4px rgba(0,0,0,.4)}
+.kbd .b:active{background:linear-gradient(#56525f,#2c2935)}
+.cap{color:var(--ink-faint);font-size:12.5px;margin:.2em 0 1.2em;font-family:var(--mono)}
+/* Circle of fifths */
+.cof-wrap{margin:1.4em 0}
+.cof{display:block;width:100%;max-width:340px;margin:0 auto;touch-action:manipulation}
+.cof .seg{cursor:pointer}
+.cof .node{fill:var(--raised2);stroke:var(--line);transition:fill .15s,stroke .15s}
+.cof .node.on{fill:var(--gold);stroke:var(--gold)}
+.cof text{font-family:var(--mono);fill:var(--ink);font-size:13px;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.cof text.min{font-size:10px;fill:var(--ink-soft)}
+.cof .node.on + text,.cof text.lit{fill:#1a1814}
+.cof-read{text-align:center;margin-top:14px;min-height:54px}
+.cof-read .k{font-family:var(--serif);font-size:20px;color:var(--gold)}
+.cof-read .acc{font-family:var(--mono);font-size:12px;color:var(--ink-soft);display:block;margin-top:2px}
+.cof-read .ch{font-family:var(--mono);font-size:12.5px;color:var(--ink-soft);display:block;margin-top:6px;letter-spacing:.02em}
+/* Glossary */
+.gl dt{font-family:var(--sans);font-weight:700;color:var(--ink);margin-top:1em}
+.gl dd{margin:.15em 0 0;color:var(--ink-soft);font-size:15px}
+.afterword{border-top:1px solid var(--line);margin-top:30px}
+.afterword .sig{font-family:var(--mono);color:var(--ink-faint);font-size:12px;letter-spacing:.1em;margin-top:24px}
+.end-rule{height:1px;background:var(--line);margin:40px 0 0}
+</style>
+</head>
+<body>
+<div class="progress"><i id="bar"></i></div>
+
+<header class="topbar">
+  <span class="brand">音楽理論の教科書 <b>♪</b></span>
+  <button class="iconbtn" id="themeBtn" aria-label="表示テーマ切替">◐ テーマ</button>
+  <button class="iconbtn" id="tocBtn" aria-label="目次を開く">≡ 目次</button>
+</header>
+
+<div class="scrim" id="scrim"></div>
+<nav class="drawer" id="drawer" aria-label="目次">
+  <button class="iconbtn close" id="tocClose">閉じる ✕</button>
+  <h4>目次</h4>
+  <div class="toc">
+    <a class="toc-part" href="#intro"><span class="num">00</span>はじめに</a>
+    <div class="div"></div>
+    <a class="toc-part" href="#p1"><span class="num">Ⅰ</span>音の基礎</a>
+    <a href="#s11">1-1　音の正体</a><a href="#s12">1-2　12の音とオクターブ</a><a href="#s13">1-3　リズムと拍</a>
+    <a class="toc-part" href="#p2"><span class="num">Ⅱ</span>音階と調</a>
+    <a href="#s21">2-1　メジャースケール</a><a href="#s22">2-2　調と五度圏</a><a href="#s23">2-3　マイナースケール</a><a href="#s24">2-4　平行調・同主調</a><a href="#s25">2-5　その他のスケール</a>
+    <a class="toc-part" href="#p3"><span class="num">Ⅲ</span>音程</a>
+    <a href="#s31">3-1　度数の数え方</a><a href="#s32">3-2　完全・長・短・増・減</a><a href="#s33">3-3　協和・不協和・転回</a>
+    <a class="toc-part" href="#p4"><span class="num">Ⅳ</span>和音（コード）</a>
+    <a href="#s41">4-1　三和音</a><a href="#s42">4-2　ダイアトニックコード</a><a href="#s43">4-3　セブンスコード</a><a href="#s44">4-4　転回形とスラッシュコード</a><a href="#s45">4-5　テンション・拡張</a>
+    <a class="toc-part" href="#p5"><span class="num">Ⅴ</span>コード進行と機能和声</a>
+    <a href="#s51">5-1　機能和声（T・SD・D）</a><a href="#s52">5-2　カデンツ（終止）</a><a href="#s53">5-3　定番進行</a><a href="#s54">5-4　代理コード</a><a href="#s55">5-5　セカンダリードミナント</a><a href="#s56">5-6　借用和音</a><a href="#s57">5-7　転調</a><a href="#s58">5-8　dim・augの実用</a>
+    <a class="toc-part" href="#p6"><span class="num">Ⅵ</span>メロディと声部進行</a>
+    <a href="#s61">6-1　メロディの作り方</a><a href="#s62">6-2　ノンコードトーン</a><a href="#s63">6-3　ヴォイスリーディング</a>
+    <a class="toc-part" href="#p7"><span class="num">Ⅶ</span>モードと発展的ハーモニー</a>
+    <a href="#s71">7-1　7つのモード</a><a href="#s72">7-2　モーダル作曲</a><a href="#s73">7-3　ジャズ・ハーモニー</a><a href="#s74">7-4　ネガティブ・ハーモニー</a>
+    <a class="toc-part" href="#p8"><span class="num">Ⅷ</span>楽曲をかたちにする</a>
+    <a href="#s81">8-1　楽曲形式</a><a href="#s82">8-2　アレンジと音域</a><a href="#s83">8-3　移調の実務</a><a href="#s84">8-4　これからの学び方</a>
+    <div class="div"></div>
+    <a class="toc-part" href="#glossary"><span class="num">★</span>用語集</a>
+    <a class="toc-part" href="#after"><span class="num">∞</span>あとがき</a>
+  </div>
+</nav>
+
+<button class="fab" id="fab">≡ 目次</button>
+
+<main class="book">
+
+<!-- ============ COVER ============ -->
+<section id="intro" class="cover">
+  <span class="kicker">A Field Guide to Music Theory</span>
+  <h1>音楽理論の教科書<em>ゼロからすべてへ</em></h1>
+  <p class="lede">五線も読めない、コードも知らない——そこから始めて、最後まで読めば音楽の「文法」がひととおり見渡せるようになる一冊です。説明を読み、ボタンを押して<strong>その場で音を聴きながら</strong>、ひとつずつ進みましょう。</p>
+  <div class="rule"></div>
+  <p class="meta">全8部・33章 ／ 聴きながら読む設計 ／ スマホ最適化</p>
+</section>
+
+<section id="howto" class="sec">
+  <h3><span class="sn">READ ME</span>この本の使い方</h3>
+  <p>音楽理論は「ルール」ではなく<strong>地図と道具</strong>です。すでにあなたが耳で気持ちよく感じている響きに、名前と理屈をつけていく作業——それが理論の正体です。覚えるためではなく、<em class="t">作りたいものに早くたどり着くため</em>に使います。</p>
+  <p>進め方のおすすめは3つだけ。</p>
+  <ul>
+    <li><strong>上から順に読む。</strong>各章は前の章を土台にしています。飛ばさないのが結局いちばん速いです。</li>
+    <li><strong>「▶」ボタンは必ず押す。</strong>理論は耳で確かめて初めて身につきます。文字だけで分かった気にならないこと。</li>
+    <li><strong>1日1章でいい。</strong>急がず、音を鳴らして、少し口ずさむ。それで十分前に進めます。</li>
+  </ul>
+  <div class="box try"><span class="lbl">やってみよう</span>
+  <p>まず端末の音量をオンにして、下のボタンを押してみてください。スマホでは「最初のタップ」で音が鳴り始める仕組みなので、無音なら一度押し直せば大丈夫です。</p>
+  <p class="playrow"><button class="play" data-play="note" data-notes="60">ド（C）の音を鳴らす</button></p>
+  </div>
+</section>
+
+<!-- ============ PART 1 ============ -->
+<section id="p1" class="part">
+  <div class="staff"><span class="pnum">PART Ⅰ</span></div>
+  <h2>音の基礎</h2>
+  <p>まずは材料を知るところから。音とは何か、音はいくつあるのか、そして音の「長さ」をどう数えるのか。すべての土台になる三つの話です。</p>
+</section>
+
+<section id="s11" class="sec">
+  <h3><span class="sn">1 — 1</span>音の正体</h3>
+  <p>音の正体は<strong>空気の振動</strong>です。物が震えると周りの空気が押し引きされ、その波が耳に届いて「音」として聞こえます。震えが<em class="t">速い</em>ほど音は高く、<em class="t">遅い</em>ほど低くなります。この高さのことを<strong>音高（ピッチ）</strong>と呼びます。</p>
+  <p>1秒間に何回震えるかを数えた値が<strong>周波数</strong>で、単位は<span class="nn">Hz</span>（ヘルツ）です。たとえば基準としてよく使われる「ラ」の音は<span class="nn">440Hz</span>＝1秒に440回の振動。倍の<span class="nn">880Hz</span>にすると、同じ「ラ」でも1オクターブ高い音になります。<em class="t">周波数が2倍になると1オクターブ上がる</em>——これは音楽全体を貫く、いちばん大事な数の関係です。</p>
+  <p>音には名前がついています。日本では「ドレミファソラシ」（イタリア語由来）が有名ですが、理論やコードでは<strong>アルファベット表記</strong>を使います。対応はこうです。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>英語</th><th>C</th><th>D</th><th>E</th><th>F</th><th>G</th><th>A</th><th>B</th></tr></thead>
+    <tbody>
+    <tr><td>ドレミ</td><td>ド</td><td>レ</td><td>ミ</td><td>ファ</td><td>ソ</td><td>ラ</td><td>シ</td></tr>
+    <tr><td>日本語</td><td>ハ</td><td>ニ</td><td>ホ</td><td>ヘ</td><td>ト</td><td>イ</td><td>ロ</td></tr>
+    </tbody>
+  </table></div>
+  <p>この本では基本的に<span class="nn">C・D・E…</span>のアルファベットで進めます。最初は見慣れなくても、コードの名前（C、Am、G7…）と直結するので、すぐに馴染みます。</p>
+  <div class="box try"><span class="lbl">やってみよう</span>
+  <p class="playrow"><button class="play" data-play="note" data-notes="69">基準の「ラ」= A（440Hz）</button><button class="play" data-play="note" data-notes="81">1オクターブ上のA（880Hz）</button></p>
+  <p>同じ「ラ」なのに、片方がもう片方にすっぽり溶け込むように聞こえますね。これがオクターブの感覚です。</p>
+  </div>
+</section>
+
+<section id="s12" class="sec">
+  <h3><span class="sn">1 — 2</span>12の音とオクターブ</h3>
+  <p>ドからnext のドまで（＝1オクターブ）の間には、実は<strong>12個の音</strong>が等間隔で並んでいます。ピアノの鍵盤を見ると、白鍵と黒鍵を全部数えてちょうど12。この12音が、音楽で使うすべての音の正体です。下の鍵盤は<strong>押すと音が鳴ります</strong>。一つずつ確かめてみてください。</p>
+  <div class="kbd" id="kbd1">
+    <div class="w" data-play="note" data-notes="60" style="left:0%">C</div>
+    <div class="w" data-play="note" data-notes="62" style="left:14.2857%">D</div>
+    <div class="w" data-play="note" data-notes="64" style="left:28.5714%">E</div>
+    <div class="w" data-play="note" data-notes="65" style="left:42.857%">F</div>
+    <div class="w" data-play="note" data-notes="67" style="left:57.142%">G</div>
+    <div class="w" data-play="note" data-notes="69" style="left:71.428%">A</div>
+    <div class="w" data-play="note" data-notes="71" style="left:85.714%">B</div>
+    <div class="b" data-play="note" data-notes="61" style="left:9.8%">C#</div>
+    <div class="b" data-play="note" data-notes="63" style="left:24.1%">D#</div>
+    <div class="b" data-play="note" data-notes="66" style="left:52.7%">F#</div>
+    <div class="b" data-play="note" data-notes="68" style="left:66.9%">G#</div>
+    <div class="b" data-play="note" data-notes="70" style="left:81.2%">A#</div>
+  </div>
+  <p class="cap">▲ 鍵盤＝音の地図。隣どうしが半音。</p>
+  <p>隣りあう音（白→黒、または黒のない所では白→白）の距離を<strong>半音</strong>といいます。これが音楽でいちばん小さい単位。半音2つ分の距離は<strong>全音</strong>です。たとえば<span class="nn">C→C#</span>は半音、<span class="nn">C→D</span>は全音。<span class="nn">E→F</span>と<span class="nn">B→C</span>は、間に黒鍵がないので白鍵どうしでも半音になります（ここ、後でとても重要になります）。</p>
+  <p>黒鍵には2つの呼び名があります。Cの右の黒鍵は、Cから半音上がったので<strong>C#（シャープ＝半音上げ）</strong>、Dから半音下がったとも見えるので<strong>D♭（フラット＝半音下げ）</strong>。同じ鍵盤なのに名前が2つ——これを<em class="t">異名同音</em>と呼びます。文脈によって使い分けますが、今は「同じ音の別名」と思えば十分です。</p>
+  <div class="box try"><span class="lbl">聴き比べ</span>
+  <p class="playrow"><button class="play" data-play="seq" data-notes="60,61">半音（C→C#）</button><button class="play" data-play="seq" data-notes="60,62">全音（C→D）</button><button class="play" data-play="seq" data-notes="60,72">オクターブ（C→C）</button></p>
+  <p>半音はすぐ隣の「狭い」動き、全音はひとつ飛ばした「広い」動き。この広い・狭いの感覚が、次の章の音階につながります。</p>
+  </div>
+</section>
+
+<section id="s13" class="sec">
+  <h3><span class="sn">1 — 3</span>リズムと拍</h3>
+  <p>音には高さだけでなく<strong>長さ</strong>があります。長さを表すのが音符で、基準の「全音符」を半分ずつに割っていきます。</p>
+  <ul>
+    <li><strong>全音符</strong>＝4拍ぶん伸ばす</li>
+    <li><strong>2分音符</strong>＝2拍（全音符の半分）</li>
+    <li><strong>4分音符</strong>＝1拍（さらに半分）</li>
+    <li><strong>8分音符</strong>＝半拍、<strong>16分音符</strong>＝4分の1拍</li>
+  </ul>
+  <p>音を出さない「休み」にも長さがあり、それぞれ<strong>休符</strong >と呼びます。音と同じくらい、休符＝沈黙が音楽の表情を作ります。</p>
+  <p>音楽には一定の脈拍があり、これを<strong>拍（ビート）</strong>といいます。手拍子で「タン・タン・タン・タン」と打つ、あの間隔です。拍を何個ずつのまとまりで感じるかを示すのが<strong>拍子</strong>。曲の頭にある<span class="nn">4/4</span>は「4分音符を1拍として、4拍で1小節」という意味で、ポップスの大半がこれ。ワルツでおなじみの<span class="nn">3/4</span>は3拍子です。そして1分間に拍がいくつ入るかが<strong>テンポ（BPM）</strong>。<span class="nn">120 BPM</span>なら1秒に2拍の速さです。</p>
+  <div class="box try"><span class="lbl">やってみよう</span>
+  <p class="playrow"><button class="play" data-play="seq" data-notes="60,60,60,60">4拍を聴く（4/4の1小節）</button></p>
+  <p>この均等な「タン・タン・タン・タン」が、これから鳴らすコードやメロディが乗っていく土台になります。</p>
+  </div>
+  <div class="box point"><span class="lbl">第1部のまとめ</span>
+  <p>音は空気の振動で、高さは周波数で決まる。1オクターブの中に12の音があり、隣どうしが半音・2つ分が全音。音には長さ（音符・休符）があり、拍・拍子・テンポがリズムの骨格を作る。——材料がそろいました。次は、この12音から「使う音」を選び出す<strong>音階</strong>へ進みます。</p>
+  </div>
+</section>
+
+<!-- ============ PART 2 ============ -->
+<section id="p2" class="part">
+  <div class="staff"><span class="pnum">PART Ⅱ</span></div>
+  <h2>音階と調</h2>
+  <p>12個ある音から、一定のルールで7つを選び出したものが「音階（スケール）」。明るい曲・暗い曲の正体も、どの音を選ぶかで決まります。曲の「ホーム」を決める話です。</p>
+</section>
+
+<section id="s21" class="sec">
+  <h3><span class="sn">2 — 1</span>メジャースケール</h3>
+  <p>明るく聞こえる音階の代表が<strong>メジャースケール</strong>です。作り方は、ある音から始めて、次の決まった「全音・半音」の並びで音を選ぶだけ。その並びは——</p>
+  <p style="text-align:center;font-family:var(--mono);color:var(--gold);font-size:15px;letter-spacing:.05em">全 → 全 → 半 → 全 → 全 → 全 → 半</p>
+  <p>Cから始めると、ちょうど<strong>白鍵だけ</strong>になります。<span class="nn">C→(全)D→(全)E→(半)F→(全)G→(全)A→(全)B→(半)C</span>。これが<strong>Cメジャースケール</strong>＝ドレミファソラシド。第1部で「<span class="nn">E→F</span>と<span class="nn">B→C</span>は白鍵でも半音」と言いましたね。その2つの半音が、ちょうど並びの3つめと7つめに収まっている——だから白鍵だけで明るい音階になるのです。</p>
+  <p>スケールの最初の音（＝中心になる音）を<strong>主音（トニック）</strong>と呼びます。Cメジャーなら主音はC。メロディもコードも、最後はこの主音に帰ると「終わった」感じがします。</p>
+  <div class="box try"><span class="lbl">やってみよう</span>
+  <p class="playrow"><button class="play" data-play="scale" data-notes="60,62,64,65,67,69,71,72">Cメジャースケールを聴く</button></p>
+  <p>のぼりきった最後のドで、きれいに「着地」する感覚があるはずです。それが主音に帰る感覚＝明るい音階の完成形です。</p>
+  </div>
+</section>
+
+<section id="s22" class="sec">
+  <h3><span class="sn">2 — 2</span>調（キー）と五度圏</h3>
+  <p>「全全半全全全半」の並びは、どの音から始めても作れます。Gから始めればGメジャースケール、Dから始めればDメジャー。<strong>どの音を主音（ホーム）にしているか</strong>——それがその曲の<strong>調（キー）</strong>です。</p>
+  <p>ただしCメジャー以外は、並びを保つために黒鍵が必要になります。たとえばGメジャー（G A B C D E F# G）では<span class="nn">F#</span>が1つだけ登場します。このキー固有の「♯や♭の数」を曲頭にまとめて書いたものが<strong>調号</strong>です。</p>
+  <p>そして12のキーの関係を一枚で見渡せる地図が、これから触れる<strong>五度圏（サークル・オブ・フィフス）</strong>。時計回りに進むたび「完全5度」上のキー＝♯が1つ増え、反時計回りでは♭が1つ増えます。下の円は<strong>各キーをタップすると、その主和音が鳴り、構成（♯♭の数とダイアトニックコード）が表示されます</strong>。</p>
+  <div class="cof-wrap">
+    <svg class="cof" id="cof" viewBox="0 0 320 320" role="img" aria-label="五度圏。タップで各キーの主和音が鳴ります"></svg>
+    <div class="cof-read" id="cofRead"><span class="k">タップしてキーを選ぶ</span><span class="acc">外側＝メジャー／内側＝平行短調</span></div>
+  </div>
+  <div class="box point"><span class="lbl">ポイント</span>
+  <p>近い位置のキーほど、共有する音が多く＝関係が深い。だから転調（キー替え）も、五度圏で隣りあうキーへ動くと自然に響きます。コードを「<span class="nn">C, G, D</span>」と覚えるより、五度圏の地図で位置として捉えると、応用がぐっと効くようになります。</p>
+  </div>
+</section>
+
+<section id="s23" class="sec">
+  <h3><span class="sn">2 — 3</span>マイナースケール</h3>
+  <p>暗く・切なく聞こえる音階が<strong>マイナースケール</strong>です。基本形（ナチュラルマイナー）の並びは——</p>
+  <p style="text-align:center;font-family:var(--mono);color:var(--violet);font-size:15px;letter-spacing:.05em">全 → 半 → 全 → 全 → 半 → 全 → 全</p>
+  <p>Aから始めると、これも<strong>白鍵だけ</strong>になります（A B C D E F G A）。同じ白鍵でも、中心をCにすれば明るく、Aにすれば暗い——<em class="t">どの音をホームにするかで表情が真逆になる</em>、という音楽のおもしろさがここにあります。</p>
+  <p>マイナーには、使う場面で姿を変える3つの形があります。</p>
+  <ul>
+    <li><strong>ナチュラルマイナー</strong>……基本形。素朴で哀愁のある響き。</li>
+    <li><strong>ハーモニックマイナー</strong>……7番目の音を半音上げた形（Aマイナーなら<span class="nn">G→G#</span>）。終止感を強めるための形で、独特のエキゾチックな響きになります。</li>
+    <li><strong>メロディックマイナー</strong>……上行時に6・7番目を半音上げ、下行で戻す形。メロディを滑らかにするための形です。</li>
+  </ul>
+  <p>なぜ7番目を上げるのか——それはコードの章でつながります。マイナーキーで「家に帰る力（ドミナント）」を生むために、この半音上げが必要になるのです。</p>
+  <div class="box try"><span class="lbl">聴き比べ</span>
+  <p class="playrow"><button class="play" data-play="scale" data-notes="57,59,60,62,64,65,67,69">Aナチュラルマイナー</button><button class="play" data-play="scale" data-notes="57,59,60,62,64,65,68,69">Aハーモニックマイナー</button></p>
+  <p>後者の、終わりの一歩（<span class="nn">G#→A</span>）でぐっと引き寄せられる感じ。これがハーモニックマイナーの狙いです。</p>
+  </div>
+</section>
+
+<section id="s24" class="sec">
+  <h3><span class="sn">2 — 4</span>平行調と同主調</h3>
+  <p>キーどうしには、特に近い親戚関係が2種類あります。混同しやすいので、ここで整理しておきましょう。</p>
+  <h4>平行調（へいこうちょう）</h4>
+  <p>＝<strong>使う音が完全に同じで、中心音だけが違う</strong>メジャーとマイナーのペア。CメジャーとAマイナーは、どちらも白鍵だけ。主音がCかAかの違いだけです。あるメジャーキーの6番目の音から始めると、その平行短調になります（Cの6番目はA）。明るい曲調から切ない曲調へ、自然に行き来できるのはこの関係のおかげです。</p>
+  <h4>同主調（どうしゅちょう）</h4>
+  <p>＝<strong>中心音が同じで、使う音が違う</strong>ペア。CメジャーとCマイナーは、どちらも主音はCですが、Cマイナーには<span class="nn">E♭・A♭・B♭</span>が入ります。同じ「Cの曲」のまま、明るさだけを暗く塗り替えるイメージ。後の「借用和音」では、この同主調から色を借りてきて切なさを足します。</p>
+  <div class="box point"><span class="lbl">覚え方</span>
+  <p><strong>平行調</strong>＝音は同じ・中心が違う（Cメジャー↔Aマイナー）。<strong>同主調</strong>＝中心は同じ・音が違う（Cメジャー↔Cマイナー）。「平行＝並んで同じ材料」「同主＝同じ主人」と結びつけると忘れません。</p>
+  </div>
+</section>
+
+<section id="s25" class="sec">
+  <h3><span class="sn">2 — 5</span>その他のスケール</h3>
+  <p>メジャー／マイナー以外にも、表現を広げるスケールがあります。ここでは代表だけ、耳で味見しておきましょう。</p>
+  <h4>ペンタトニック（5音音階）</h4>
+  <p>メジャースケールから「ぶつかりやすい2音」を抜いた<strong>5音だけ</strong>の音階。どの音を弾いても外れにくく、メロディやギターソロの定番です。メジャーペンタ（明るい）とマイナーペンタ（渋い）の2種類があります。</p>
+  <h4>ブルーススケール</h4>
+  <p>マイナーペンタに、独特の「ブルーノート」（<span class="nn">♭5</span>）を1音足したもの。ブルース・ロック・ファンクの“泥臭い”色気の源です。</p>
+  <h4>モード（旋法）</h4>
+  <p>メジャースケールを<strong>どの音から始めるか</strong>を変えるだけで生まれる、7種類の音階の総称。明るいものから暗いものまでグラデーションがあり、ポップスや映画音楽の独特な雰囲気を作ります。重要なので<strong>第7部でじっくり扱います</strong>。</p>
+  <div class="box try"><span class="lbl">聴き比べ</span>
+  <p class="playrow"><button class="play" data-play="scale" data-notes="60,62,64,67,69,72">Cメジャーペンタ</button><button class="play" data-play="scale" data-notes="60,63,65,67,70,72">Cマイナーペンタ</button><button class="play" data-play="scale" data-notes="60,63,65,66,67,70,72">Cブルース</button></p>
+  </div>
+  <div class="box point"><span class="lbl">第2部のまとめ</span>
+  <p>12音から並びのルールで7音を選んだものが音階。明るいメジャー、暗いマイナー（3種）、中心音でキーが決まり、五度圏が全体の地図になる。平行調・同主調という近い親戚も押さえました。次はいよいよ、音と音の「距離」を測る<strong>音程</strong>へ。コードを組み立てる直前の、最後の部品です。</p>
+  </div>
+</section>
+
+<!-- ============ PART 3 ============ -->
+<section id="p3" class="part">
+  <div class="staff"><span class="pnum">PART Ⅲ</span></div>
+  <h2>音程</h2>
+  <p>2つの音の「距離」を測る物差しが音程（インターバル）。これが分かると、コードがなぜ明るい・暗い・不安定になるのかを、自分で説明できるようになります。和音を組む直前の、最後の部品です。</p>
+</section>
+
+<section id="s31" class="sec">
+  <h3><span class="sn">3 — 1</span>度数の数え方</h3>
+  <p>2音の距離は<strong>度数</strong>で表します。数え方にはコツが1つだけ。<strong>下の音を「1」として、上の音まで音名を数える</strong>こと。間の数ではなく、両端を含めて数えます。</p>
+  <p>たとえば<span class="nn">C→E</span>。C(1)・D(2)・E(3)と数えて<strong>3度</strong>。<span class="nn">C→G</span>はC・D・E・F・Gで<strong>5度</strong>。同じ音どうし（<span class="nn">C→C</span>）は<strong>1度（ユニゾン）</strong>、オクターブは<strong>8度</strong>です。</p>
+  <div class="box point"><span class="lbl">注意</span>
+  <p>度数は「音名をいくつ進んだか」であって、半音の数ではありません。<span class="nn">C→E</span>も<span class="nn">C→E♭</span>も、音名としてはどちらも「3度」。ただし響きは違いますよね。その違いを次の「長・短」で区別します。</p>
+  </div>
+</section>
+
+<section id="s32" class="sec">
+  <h3><span class="sn">3 — 2</span>完全・長・短・増・減</h3>
+  <p>同じ「3度」でも広い3度と狭い3度があります。この質を表すのが、度数の前につく言葉です。まず大きく2グループに分かれます。</p>
+  <ul>
+    <li><strong>1度・4度・5度・8度</strong>……響きが安定していて、これらは<em class="t">完全（Perfect）</em>と呼ばれます。</li>
+    <li><strong>2度・3度・6度・7度</strong>……広い方を<em class="t">長（Major）</em>、半音狭い方を<em class="t">短（minor）</em>と呼びます。</li>
+  </ul>
+  <p>さらに、完全・長より半音広いと<strong>増（Augmented）</strong>、短・完全より半音狭いと<strong>減（diminished）</strong>。下の表が、Cを基準にした1オクターブ分の全音程です。半音の数（=鍵盤で何個ぶん離れているか）と一緒に覚えると正確になります。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>音程</th><th>半音数</th><th>例（Cから）</th></tr></thead>
+    <tbody>
+    <tr><td>完全1度</td><td>0</td><td><span class="nn">C</span></td></tr>
+    <tr><td>短2度</td><td>1</td><td><span class="nn">C–D♭</span></td></tr>
+    <tr><td>長2度</td><td>2</td><td><span class="nn">C–D</span></td></tr>
+    <tr><td>短3度</td><td>3</td><td><span class="nn">C–E♭</span></td></tr>
+    <tr><td>長3度</td><td>4</td><td><span class="nn">C–E</span></td></tr>
+    <tr><td>完全4度</td><td>5</td><td><span class="nn">C–F</span></td></tr>
+    <tr><td>増4度／減5度</td><td>6</td><td><span class="nn">C–F#</span>（トライトーン）</td></tr>
+    <tr><td>完全5度</td><td>7</td><td><span class="nn">C–G</span></td></tr>
+    <tr><td>短6度</td><td>8</td><td><span class="nn">C–A♭</span></td></tr>
+    <tr><td>長6度</td><td>9</td><td><span class="nn">C–A</span></td></tr>
+    <tr><td>短7度</td><td>10</td><td><span class="nn">C–B♭</span></td></tr>
+    <tr><td>長7度</td><td>11</td><td><span class="nn">C–B</span></td></tr>
+    <tr><td>完全8度</td><td>12</td><td><span class="nn">C–C</span></td></tr>
+    </tbody>
+  </table></div>
+  <p>とくに重要なのが<strong>長3度（明るい）</strong>と<strong>短3度（暗い）</strong>。この2つの3度の積み方で、コードの明暗が決まります（第4部）。</p>
+  <div class="box try"><span class="lbl">聴き比べ</span>
+  <p class="playrow"><button class="play" data-play="chord" data-notes="60,64">長3度（明るい）</button><button class="play" data-play="chord" data-notes="60,63">短3度（暗い）</button><button class="play" data-play="chord" data-notes="60,67">完全5度（安定・力強い）</button></p>
+  </div>
+</section>
+
+<section id="s33" class="sec">
+  <h3><span class="sn">3 — 3</span>協和・不協和・転回</h3>
+  <p>音程には「溶け合う／ぶつかる」の度合いがあります。よく溶け合うのが<strong>協和音程</strong>（完全5度・長短3度・長短6度・オクターブ）、ぶつかって緊張するのが<strong>不協和音程</strong>（2度・7度、そして増4度＝トライトーン）です。不協和は「悪い音」ではなく、<em class="t">緊張をつくり、解決へ向かわせるエンジン</em>。音楽は協和と不協和の行き来でドラマを生みます。</p>
+  <p>中でも主役級が<strong>トライトーン</strong>（増4度／減5度＝半音6つ）。オクターブのちょうど真ん中で、最も落ち着かない響き。この強烈な不安定さが、後で「ドミナント7th」が家に帰りたがる原動力になります。</p>
+  <h4>転回（てんかい）</h4>
+  <p>2音の上下を入れ替えることを<strong>転回</strong>といいます。<span class="nn">C–E</span>（長3度）の上下を入れ替えて<span class="nn">E–C</span>にすると<strong>短6度</strong>。おもしろいことに、<em class="t">転回すると度数の数は9から引いた値になり（3度↔6度）、長は短に、完全は完全のまま</em>になります。同じ2音でも、配置で表情が変わる——この視点はコードの「転回形」でそのまま生きてきます。</p>
+  <div class="box try"><span class="lbl">体感</span>
+  <p class="playrow"><button class="play" data-play="chord" data-notes="60,66">トライトーン（最も不安定）</button></p>
+  <p>宙に浮いて、どこかへ進みたくなる落ち着かなさ。これを覚えておくと、第4部の「G7がCに帰りたがる理由」が一発で腑に落ちます。</p>
+  </div>
+  <div class="box point"><span class="lbl">第3部のまとめ</span>
+  <p>2音の距離＝度数は、下から両端を含めて数える。質は完全・長・短・増・減で表し、半音数で正確に区別できる。協和は安定、不協和（特にトライトーン）は緊張の源。転回で表情が変わる。——部品がそろいました。いよいよ複数の音を重ねる<strong>和音（コード）</strong>へ進みます。</p>
+  </div>
+</section>
+
+<!-- ============ PART 4 ============ -->
+<section id="p4" class="part">
+  <div class="staff"><span class="pnum">PART Ⅳ</span></div>
+  <h2>和音（コード）</h2>
+  <p>複数の音を同時に鳴らしたものがコード。明るい・暗い・不安定・おしゃれ——響きの色はすべて「どの音をどう重ねるか」で決まります。曲の伴奏そのものを作る章です。</p>
+</section>
+
+<section id="s41" class="sec">
+  <h3><span class="sn">4 — 1</span>三和音（トライアド）</h3>
+  <p>いちばん基本のコードは、音を<strong>1つ飛ばしで3つ</strong>重ねたもの。3つの音でできているので<strong>三和音（トライアド）</strong>と呼びます。土台になる一番下の音が<strong>ルート（根音）</strong>です。Cから1つ飛ばしで積むと<span class="nn">C・E・G</span>＝Cコード。</p>
+  <p>第3部で見た「長3度・短3度」の積み方の違いで、4つの基本タイプが生まれます。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>種類</th><th>積み方（下→上）</th><th>例</th><th>響き</th></tr></thead>
+    <tbody>
+    <tr><td>メジャー</td><td>長3度＋短3度</td><td><span class="nn">C E G</span></td><td>明るい</td></tr>
+    <tr><td>マイナー</td><td>短3度＋長3度</td><td><span class="nn">C E♭ G</span></td><td>暗い</td></tr>
+    <tr><td>ディミニッシュ</td><td>短3度＋短3度</td><td><span class="nn">C E♭ G♭</span></td><td>不安定・緊張</td></tr>
+    <tr><td>オーギュメント</td><td>長3度＋長3度</td><td><span class="nn">C E G#</span></td><td>浮遊・不思議</td></tr>
+    </tbody>
+  </table></div>
+  <p>下の3度が広い（長3度）と明るいメジャー、狭い（短3度）と暗いマイナー。両方狭いと最も不安定なディミニッシュ、両方広いと宙に浮くオーギュメント。たった2つの3度の組み合わせで、これだけ表情が変わります。</p>
+  <div class="box try"><span class="lbl">聴き比べ</span>
+  <p class="playrow"><button class="play" data-play="chord" data-notes="60,64,67">C（メジャー）</button><button class="play" data-play="chord" data-notes="60,63,67">Cm（マイナー）</button><button class="play" data-play="chord" data-notes="60,63,66">Cdim</button><button class="play" data-play="chord" data-notes="60,64,68">Caug</button></p>
+  </div>
+</section>
+
+<section id="s42" class="sec">
+  <h3><span class="sn">4 — 2</span>ダイアトニックコード</h3>
+  <p>ここがコード理論の心臓部です。あるキーのスケール音<strong>だけ</strong>を使って、各音の上に三和音を積むと、<strong>7つのコード</strong>ができます。これがそのキーの「公式コード集」＝<strong>ダイアトニックコード</strong>。Cメジャーならこの7つです。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>度数</th><th>コード</th><th>構成音</th><th>性格</th></tr></thead>
+    <tbody>
+    <tr><td>Ⅰ</td><td><span class="nn">C</span></td><td>C E G</td><td>家。安定・明るい</td></tr>
+    <tr><td>ⅱm</td><td><span class="nn">Dm</span></td><td>D F A</td><td>優しく少し憂い</td></tr>
+    <tr><td>ⅲm</td><td><span class="nn">Em</span></td><td>E G B</td><td>繊細・儚い</td></tr>
+    <tr><td>Ⅳ</td><td><span class="nn">F</span></td><td>F A C</td><td>開けた・希望的</td></tr>
+    <tr><td>Ⅴ</td><td><span class="nn">G</span></td><td>G B D</td><td>緊張・期待</td></tr>
+    <tr><td>ⅵm</td><td><span class="nn">Am</span></td><td>A C E</td><td>哀愁・エモい</td></tr>
+    <tr><td>ⅶ°</td><td><span class="nn">Bdim</span></td><td>B D F</td><td>最も不安定</td></tr>
+    </tbody>
+  </table></div>
+  <p>並びが<strong>メジャー・マイナー・マイナー・メジャー・メジャー・マイナー・ディミニッシュ</strong>になるのは、第2部で見た「<span class="nn">E–F</span>と<span class="nn">B–C</span>の2つの半音」がどの3度に挟まるかで決まるから。そして<strong>この並びはどのキーでもまったく同じ</strong>です。だからコードは<span class="nn">C, Dm, Em…</span>と覚えるより、<strong>Ⅰⅱⅲ…という度数（ローマ数字）で覚える</strong>のが鉄則。キーが変わっても同じ地図が使えます。</p>
+  <p>この7つが、あなたが作曲で使う<strong>絵の具のパレット</strong>。コード進行とは、基本的にこの中から選んで並べたものです。</p>
+  <div class="box try"><span class="lbl">やってみよう</span>
+  <p class="playrow"><button class="play" data-play="prog" data-notes="60,64,67;62,65,69;64,67,71;65,69,72;67,71,74;69,72,76;71,74,77">7つを順に鳴らす（Ⅰ→ⅶ°）</button></p>
+  <p>Ⅰ（C）の安定から始まり、最後のⅶ°（Bdim）の落ち着かなさまで。7つそれぞれの「気分」を耳に焼きつけてください。</p>
+  </div>
+</section>
+
+<section id="s43" class="sec">
+  <h3><span class="sn">4 — 3</span>セブンスコード</h3>
+  <p>三和音にもう1音、<strong>さらに1つ飛ばしで4つ目</strong>を積むと、響きが豊かになります。これが<strong>四和音＝セブンスコード</strong>。ルートから7度上の音を足すのでこの名前です。ダイアトニックの7つをセブンスにすると、こうなります。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>度数</th><th>コード</th><th>構成音</th><th>種類</th></tr></thead>
+    <tbody>
+    <tr><td>ⅠM7</td><td><span class="nn">CM7</span></td><td>C E G B</td><td>メジャー7th</td></tr>
+    <tr><td>ⅱm7</td><td><span class="nn">Dm7</span></td><td>D F A C</td><td>マイナー7th</td></tr>
+    <tr><td>ⅲm7</td><td><span class="nn">Em7</span></td><td>E G B D</td><td>マイナー7th</td></tr>
+    <tr><td>ⅣM7</td><td><span class="nn">FM7</span></td><td>F A C E</td><td>メジャー7th</td></tr>
+    <tr><td>Ⅴ7</td><td><span class="nn">G7</span></td><td>G B D F</td><td>ドミナント7th</td></tr>
+    <tr><td>ⅵm7</td><td><span class="nn">Am7</span></td><td>A C E G</td><td>マイナー7th</td></tr>
+    <tr><td>ⅶm7♭5</td><td><span class="nn">Bm7♭5</span></td><td>B D F A</td><td>ハーフディミニッシュ</td></tr>
+    </tbody>
+  </table></div>
+  <p>注目は<strong>Ⅴ7（G7）</strong>。キーの中でこの「ドミナント7th」になるのはⅤだけです。中身を見ると<span class="nn">B</span>と<span class="nn">F</span>が含まれていますね。この2音はまさに<strong>トライトーン</strong>（第3部の主役）。Cコードへ進むと<span class="nn">B→C</span>（半音上がる）、<span class="nn">F→E</span>（半音下がる）と、両方がCとEへ吸い込まれる。これが「Ⅴ7→Ⅰ」の強烈な解決感のエンジンです。</p>
+  <p>一方<strong>メジャー7th（CM7・FM7）</strong>は、あのふわっと浮遊する、おしゃれで切ない響き。シティポップやバラードの大人っぽい質感はここから来ています。三和音をセブンスに置き換えるだけで、同じ進行が一段と洗練されます。</p>
+  <div class="box try"><span class="lbl">聴き比べ</span>
+  <p class="playrow"><button class="play" data-play="chord" data-notes="60,64,67">C（三和音）</button><button class="play" data-play="chord" data-notes="60,64,67,71">CM7（浮遊感）</button><button class="play" data-play="chord" data-notes="67,71,74,77">G7（緊張）</button></p>
+  </div>
+</section>
+
+<section id="s44" class="sec">
+  <h3><span class="sn">4 — 4</span>転回形とスラッシュコード</h3>
+  <p>コードの音は、必ずしもルートを一番下にしなくて構いません。構成音の<strong>並び順を変える</strong>ことを<strong>転回形</strong>といいます。Cコード（C E G）なら——一番下がCの基本形のほか、Eを下にした第1転回（E G C）、Gを下にした第2転回（G C E）。どれも「Cコード」であることは変わりません。</p>
+  <p>とくにベース音（最低音）を指定したいとき、<strong>スラッシュコード</strong>で書きます。<span class="nn">C/E</span>は「CコードだけどベースはE」、<span class="nn">C/G</span>は「ベースはG」。これを使う最大の利点は<em class="t">ベースラインを滑らかにできる</em>こと。たとえば<span class="nn">C → C/E → F</span>とすると、ベースが<span class="nn">C→E→F</span>と階段状に上がり、コードの流れがぐっと洗練されます。</p>
+  <div class="box try"><span class="lbl">聴き比べ</span>
+  <p class="playrow"><button class="play" data-play="chord" data-notes="60,64,67">C（基本形）</button><button class="play" data-play="chord" data-notes="64,67,72">C/E（第1転回）</button><button class="play" data-play="chord" data-notes="67,72,76">C/G（第2転回）</button></p>
+  <p>同じCでも、最低音が変わると重心や表情が動くのが分かります。</p>
+  </div>
+</section>
+
+<section id="s45" class="sec">
+  <h3><span class="sn">4 — 5</span>テンション・拡張コード</h3>
+  <p>セブンスの上に、さらに3度で音を積み重ねると<strong>テンション</strong>（緊張＝彩り）が加わります。9th・11th・13thがそれで、ジャズやR&Bの“洒落た”響きの正体です。数字は「ルートから何度上か」を表します（9度＝オクターブ＋2度）。</p>
+  <p>そのほか、よく使う拡張をまとめておきます。</p>
+  <ul>
+    <li><strong>sus4 / sus2</strong>……3度を4度（または2度）に置き換える。明暗が宙づりになり、解決を待つ響き。</li>
+    <li><strong>add9</strong>……セブンスを足さずに9thだけ加える。透明感が出て、アコギの弾き語りで多用。</li>
+    <li><strong>6th</strong>……三和音に6度を足す。柔らかく古風で、エンディングにも合う。</li>
+  </ul>
+  <p>大切なのは、テンションは「足せば偉い」のではなく<em class="t">出したい色のために選ぶ</em>もの、ということ。まずは三和音とセブンスで芯を作り、ここぞで一滴たらす——それがいちばん効きます。</p>
+  <div class="box try"><span class="lbl">聴き比べ</span>
+  <p class="playrow"><button class="play" data-play="chord" data-notes="60,64,67,74">Cadd9（透明感）</button><button class="play" data-play="chord" data-notes="60,65,67">Csus4（宙づり）</button><button class="play" data-play="chord" data-notes="60,64,67,69">C6（柔らか）</button><button class="play" data-play="chord" data-notes="67,71,74,77,81">G9（洒落た緊張）</button></p>
+  </div>
+  <div class="box point"><span class="lbl">第4部のまとめ</span>
+  <p>音を3度で積むのがコードの基本。三和音は明暗で4タイプ、キー内の7つがダイアトニックコード（度数で覚える）。1音足したセブンスで響きが深まり、Ⅴ7のトライトーンが解決の鍵。転回形・スラッシュでベースを操り、テンションで彩る。——部品も伴奏もそろいました。次は、このコードを<strong>並べて流れを作る</strong>、いちばん面白い章です。</p>
+  </div>
+</section>
+
+<!-- ============ PART 5 ============ -->
+<section id="p5" class="part">
+  <div class="staff"><span class="pnum">PART Ⅴ</span></div>
+  <h2>コード進行と機能和声</h2>
+  <p>コードを「並べる」と、出発・展開・緊張・帰宅という物語が生まれます。なぜあの進行が気持ちいいのか——その文法を、ひとつずつ言葉にしていきます。作曲の核心です。</p>
+</section>
+
+<section id="s51" class="sec">
+  <h3><span class="sn">5 — 1</span>機能和声（T・SD・D）</h3>
+  <p>ダイアトニックの7つには、文章でいう「主語・述語」のような<strong>役割（機能）</strong>があります。大きく3つです。</p>
+  <ul>
+    <li><em class="t">トニック（T）</em>＝家・安定。中心は<strong>Ⅰ（C）</strong>。「帰ってきた」安心感。</li>
+    <li><em class="t">サブドミナント（SD）</em>＝展開・外出。中心は<strong>Ⅳ（F）</strong>。開けて、次へ進みたい雰囲気。</li>
+    <li><em class="t">ドミナント（D）</em>＝緊張・帰巣本能。中心は<strong>Ⅴ（G）</strong>。最も落ち着かず、Ⅰに戻ると強く解決。</li>
+  </ul>
+  <p>進行の基本の「一文」はこれ。<strong>T → SD → D → T</strong>（家を出発→展開→緊張→帰宅）。中でも<strong>Ⅴ→Ⅰ</strong>の引力が最強で、これが「終わった感」の正体です。</p>
+  <p>そして、同じ機能のコードは<strong>音を共有しているので入れ替え（代理）できます</strong>。トニックの仲間は<span class="nn">Ⅰ・ⅲ・ⅵ（C・Em・Am）</span>。Am（A C E）はCと「C・E」を、Em（E G B）はCと「E・G」を2音ずつ共有——だから家の代わりが務まる。同じくSDの仲間は<span class="nn">Ⅳ・ⅱ（F・Dm）</span>、Dの仲間は<span class="nn">Ⅴ・ⅶ°（G・Bdim）</span>です。</p>
+  <div class="box try"><span class="lbl">やってみよう</span>
+  <p class="playrow"><button class="play" data-play="prog" data-notes="60,64,67;65,69,72;67,71,74;60,64,67">基本文 Ⅰ→Ⅳ→Ⅴ→Ⅰ</button></p>
+  <p>出発（C）→展開（F）→緊張（G）→帰宅（C）。すべての進行の原型です。</p>
+  </div>
+</section>
+
+<section id="s52" class="sec">
+  <h3><span class="sn">5 — 2</span>カデンツ（終止）</h3>
+  <p>フレーズの「区切り方・終わらせ方」を<strong>カデンツ（終止形）</strong>といいます。文章のピリオドやカンマにあたります。代表的な4つを耳で覚えましょう。</p>
+  <ul>
+    <li><strong>全終止（Ⅴ→Ⅰ）</strong>……完全に「終わった」。いちばん強い着地。</li>
+    <li><strong>半終止（→Ⅴ）</strong>……Ⅴで止める。「続きそう」な宙づり。Aメロの折り返しなどに。</li>
+    <li><strong>偽終止（Ⅴ→ⅵ）</strong>……Ⅰに帰ると見せかけてⅵ（Am）へ。意外性と切なさ。</li>
+    <li><strong>変終止（Ⅳ→Ⅰ）</strong>……賛美歌の「アーメン」の響き。穏やかに締める。</li>
+  </ul>
+  <div class="box try"><span class="lbl">聴き比べ</span>
+  <p class="playrow"><button class="play" data-play="prog" data-notes="67,71,74;60,64,67">全終止</button><button class="play" data-play="prog" data-notes="60,64,67;67,71,74">半終止</button><button class="play" data-play="prog" data-notes="67,71,74;69,72,76">偽終止</button><button class="play" data-play="prog" data-notes="65,69,72;60,64,67">変終止</button></p>
+  <p>同じ「終わり」でも、解決の強さと余韻がまるで違いますね。曲の表情はこの選び方で決まります。</p>
+  </div>
+</section>
+
+<section id="s53" class="sec">
+  <h3><span class="sn">5 — 3</span>定番進行</h3>
+  <p>機能の組み合わせには、何百万曲もが使ってきた「黄金パターン」があります。J-POPの背骨になっている4つを、度数とあわせて押さえましょう（すべてCメジャーで表記）。</p>
+  <ul>
+    <li><strong>カノン進行</strong>：<span class="nn">Ⅰ–Ⅴ–ⅵ–ⅲ–Ⅳ–Ⅰ–Ⅳ–Ⅴ</span>（C G Am Em F C F G）。流れるように下降する、王者の進行。</li>
+    <li><strong>王道進行</strong>：<span class="nn">Ⅳ–Ⅴ–ⅲ–ⅵ（4536）</span>（F G Em Am）。アニソン・J-POPの感動系で頻出。</li>
+    <li><strong>小室進行</strong>：<span class="nn">ⅵ–Ⅳ–Ⅴ–Ⅰ</span>（Am F G C）。切なく疾走感のある定番。</li>
+    <li><strong>ツーファイブワン</strong>：<span class="nn">ⅱ–Ⅴ–Ⅰ</span>（Dm G C）。SD→D→Tの最短の美しい流れ。ジャズの基本単位でもあります。</li>
+  </ul>
+  <p>どれも機能で読むと「家を出て、緊張して、帰る」の変奏だと分かります。丸暗記ではなく、<em class="t">T・SD・Dの流れとして</em>捉えるのが応用への近道です。</p>
+  <div class="box try"><span class="lbl">聴き比べ</span>
+  <p class="playrow"><button class="play" data-play="prog" data-notes="60,64,67;67,71,74;69,72,76;64,67,71;65,69,72;60,64,67;65,69,72;67,71,74">カノン進行</button><button class="play" data-play="prog" data-notes="65,69,72;67,71,74;64,67,71;69,72,76">王道進行</button></p>
+  <p class="playrow"><button class="play" data-play="prog" data-notes="69,72,76;65,69,72;67,71,74;60,64,67">小室進行</button><button class="play" data-play="prog" data-notes="62,65,69;67,71,74;60,64,67">ツーファイブワン</button></p>
+  </div>
+</section>
+
+<section id="s54" class="sec">
+  <h3><span class="sn">5 — 4</span>代理コード</h3>
+  <p>5-1で触れたとおり、<strong>同じ機能なら入れ替えられる</strong>のが代理コード。たとえばトニックのⅠ（C）をⅵ（Am）に替えれば、明るい着地が切ない着地に変わります。定番進行のマンネリを崩したいとき、まずここを動かします。</p>
+  <p>少し上級ですが、強力なのが<strong>裏コード（トライトーン代理）</strong>。ドミナントのⅤ7（G7）は、トライトーン<span class="nn">B–F</span>を共有する別のセブンス＝<span class="nn">D♭7</span>で置き換えられます。すると、ベースが<span class="nn">D♭→C</span>と半音で滑り降りる艶っぽい解決に。ジャズやシティポップの「おっ」と思う響きの定番テクニックです。</p>
+  <div class="box try"><span class="lbl">聴き比べ</span>
+  <p class="playrow"><button class="play" data-play="prog" data-notes="62,65,69;67,71,74,77;60,64,67,71">ツーファイブ（Ⅴ7で解決）</button><button class="play" data-play="prog" data-notes="62,65,69;61,64,67,71;60,64,67,71">裏コード（D♭7で解決）</button></p>
+  <p>同じ着地でも、後者はベースの半音下降で大人びた色気が出ます。</p>
+  </div>
+</section>
+
+<section id="s55" class="sec">
+  <h3><span class="sn">5 — 5</span>セカンダリードミナント</h3>
+  <p>「Ⅴ→Ⅰの引力」は、Ⅰだけでなく<strong>他のコードにも一時的に向けられます</strong>。狙ったコードを“仮のトニック”とみなし、その手前に「そのコードのⅤ7」を置く——これが<strong>セカンダリードミナント</strong>です。</p>
+  <p>たとえばⅤ（G）へ進む前に、Gを仮トニックとして「Gの5度上のセブンス」＝<span class="nn">D7</span>を挿入。これを「Ⅴ7／Ⅴ（ファイブ・オブ・ファイブ）」と書きます。<span class="nn">C→D7→G</span>とすると、本来キー外の<span class="nn">F#</span>が一瞬きらめき、Gへの到達がドラマチックになります。キーの外の音を“正当に”使える、表現を一段広げる入り口です。</p>
+  <div class="box try"><span class="lbl">聴き比べ</span>
+  <p class="playrow"><button class="play" data-play="prog" data-notes="60,64,67;67,71,74;60,64,67">そのまま C→G→C</button><button class="play" data-play="prog" data-notes="60,64,67;62,66,69,72;67,71,74;60,64,67">C→D7→G→C（Ⅴ7/Ⅴを挿入）</button></p>
+  <p>D7が入った瞬間に、Gへ「引き込まれる」推進力が生まれます。</p>
+  </div>
+</section>
+
+<section id="s56" class="sec">
+  <h3><span class="sn">5 — 6</span>借用和音（モーダルインターチェンジ）</h3>
+  <p>明るいメジャーキーの曲に、ふっと影が差す瞬間——その多くは<strong>同主調（Cメジャーに対するCマイナー）からコードを借りてくる</strong>テクニックです。これを借用和音、またはモーダルインターチェンジと呼びます。</p>
+  <p>定番は<strong>Ⅳをⅳm（FをFm）に変える</strong>動き。<span class="nn">C→Fm→C</span>とすると、Fmの中の<span class="nn">A♭</span>が切なさをひと刷毛そえます。ほかにも<span class="nn">♭Ⅶ（B♭）</span>や<span class="nn">♭Ⅵ（A♭）</span>を借りると、ロックやエモーショナルな響きに。<em class="t">同じキーの曲のまま、暗い色だけを一滴借りる</em>イメージです。</p>
+  <div class="box try"><span class="lbl">聴き比べ</span>
+  <p class="playrow"><button class="play" data-play="prog" data-notes="65,69,72;60,64,67">そのまま Ⅳ→Ⅰ（F→C）</button><button class="play" data-play="prog" data-notes="65,69,72;65,68,72;60,64,67">Ⅳ→ⅳm→Ⅰ（F→Fm→C）</button><button class="play" data-play="prog" data-notes="60,64,67;70,74,77;60,64,67">Ⅰ→♭Ⅶ→Ⅰ（C→B♭→C）</button></p>
+  <p>ⅳm（Fm）を通る瞬間の、胸がきゅっとなる感じ。J-POPのサビ前で多用される魔法です。</p>
+  </div>
+</section>
+
+<section id="s57" class="sec">
+  <h3><span class="sn">5 — 7</span>転調</h3>
+  <p>曲の途中でキーそのものを移すのが<strong>転調（モジュレーション）</strong>。場面転換やクライマックスで世界がパッと開けます。主な方法は3つ。</p>
+  <ul>
+    <li><strong>ピボットコード転調</strong>……両方のキーに共通するコードを“蝶番”にして、自然に移る。最も滑らか。</li>
+    <li><strong>ドミナント転調</strong>……移りたい先のキーのⅤ7を鳴らして、強引かつ説得力をもって着地する。</li>
+    <li><strong>半音上げ転調</strong>……最後のサビでキーを半音（または全音）上げる、あの高揚。ポップスの王道です。</li>
+  </ul>
+  <p>第2部の五度圏を思い出してください。<strong>隣りあうキーほど共通音が多く、転調が自然</strong>。遠いキーへ飛ぶほど劇的になります。</p>
+  <div class="box try"><span class="lbl">体感</span>
+  <p class="playrow"><button class="play" data-play="prog" data-notes="60,64,67;67,71,74;61,65,68;68,72,75">半音上げの高揚（C調→D♭調）</button></p>
+  <p>後半でひと回り高い世界へ持ち上がる感覚。これが「最後のサビ上げ」の正体です。</p>
+  </div>
+</section>
+
+<section id="s58" class="sec">
+  <h3><span class="sn">5 — 8</span>ディミニッシュ・オーギュメントの実用</h3>
+  <p>不安定なdim・augは、単体で使うより<strong>2つのコードを滑らかにつなぐ“通過点”</strong>として真価を発揮します。</p>
+  <p><strong>パッシングディミニッシュ</strong>は代表例。<span class="nn">C→Dm</span>の間に半音上の<span class="nn">C#dim</span>を挟むと、ベースが<span class="nn">C→C#→D</span >と半音で歩き、ぐっと洗練されます。<strong>オーギュメント</strong>は<span class="nn">C→C+→F</span>のように、内部の音を半音ずつ押し上げて次へ橋渡しする使い方が定番。どちらも「緊張を一瞬置いて、すぐ解決する」のがコツです。</p>
+  <div class="box try"><span class="lbl">聴き比べ</span>
+  <p class="playrow"><button class="play" data-play="prog" data-notes="60,64,67;62,65,69">そのまま C→Dm</button><button class="play" data-play="prog" data-notes="60,64,67;61,64,67;62,65,69">C→C#dim→Dm（通過）</button></p>
+  </div>
+  <div class="box point"><span class="lbl">第5部のまとめ</span>
+  <p>コードには T・SD・D の役割があり、T→SD→D→T が進行の基本文。終止形で区切り、定番進行はその変奏。代理・セカンダリードミナント・借用・転調・dim/augで、同じ素材から無限の表情を引き出せます。——伴奏の文法は完成。次は、その上に乗る<strong>メロディ</strong>の話です。</p>
+  </div>
+</section>
+
+<!-- ============ PART 6 ============ -->
+<section id="p6" class="part">
+  <div class="staff"><span class="pnum">PART Ⅵ</span></div>
+  <h2>メロディと声部進行</h2>
+  <p>コードという土台の上に、歌＝メロディが乗ります。なぜか「歌える」メロディと「ぎこちない」メロディの差は、コードとの関係で説明できます。歌づくりの理屈です。</p>
+</section>
+
+<section id="s61" class="sec">
+  <h3><span class="sn">6 — 1</span>メロディの作り方</h3>
+  <p>メロディの音は、大きく2種類に分かれます。鳴っているコードに含まれる音＝<strong>コードトーン</strong>（安定・着地する）と、それ以外のスケール音＝<strong>ノンコードトーン</strong>（通り過ぎる・彩る）です。</p>
+  <p>原則はシンプル。<strong>拍の強い位置（強拍）にはコードトーンを置く</strong>と、メロディが土台にしっかり乗って「歌える」感じになります。逆にノンコードトーンを強拍に置くと、緊張や引っかかりが生まれる——これも意図的に使えば武器です。たとえばCコードの上なら、強拍で<span class="nn">C・E・G</span>に着地し、その間を<span class="nn">D</span>や<span class="nn">F</span>が橋渡しする、という設計になります。</p>
+  <p>そしてメロディは<strong>音の高さだけでなくリズムと休符</strong>でできています。同じ音でも、跳ねるか、伸ばすか、間（ま）を空けるかで印象は一変。名曲のサビほど、実は音数が少なく休符が効いていることが多いものです。</p>
+  <div class="box try"><span class="lbl">体感</span>
+  <p class="playrow"><button class="play" data-play="seq" data-notes="64,65,67,72">Cの上のメロディ例（E–F–G–C）</button></p>
+  <p>通り過ぎる<span class="nn">F</span>を経て、コードトーンの<span class="nn">G→C</span>で着地。安定と動きの混ざり方が「歌」になります。</p>
+  </div>
+</section>
+
+<section id="s62" class="sec">
+  <h3><span class="sn">6 — 2</span>ノンコードトーン</h3>
+  <p>コードに属さない音（ノンコードトーン）にも種類があり、使い分けるとメロディに陰影が出ます。代表的なものを名前とともに。</p>
+  <ul>
+    <li><strong>経過音</strong>……2つのコードトーンの間を、音階で滑らかにつなぐ通過音（C→<u>D</u>→E）。</li>
+    <li><strong>刺繍音（補助音）</strong>……コードトーンから隣の音へ行って戻る装飾（E→<u>F</u>→E）。</li>
+    <li><strong>倚音（いおん）</strong>……強拍にあえて非和声音を置き、すぐ隣のコードトーンへ解決。ため息のような表情。</li>
+    <li><strong>掛留音（サスペンション）</strong>……前のコードの音を引き延ばし、遅れて解決させる。一瞬の引っかかりと安堵。</li>
+    <li><strong>先取音</strong>……次のコードの音を、ひと足先に鳴らしてしまう。前のめりの推進力。</li>
+  </ul>
+  <p>難しい名前ですが、やっていることは<em class="t">「安定→少し外す→また安定」</em>の往復だけ。この小さな緊張と解決の連続が、平坦な音階の上り下りを“歌”に変えます。</p>
+</section>
+
+<section id="s63" class="sec">
+  <h3><span class="sn">6 — 3</span>ヴォイスリーディング（声部進行）</h3>
+  <p>コードを次々と鳴らすとき、各音（声部）が<strong>どう動いて次のコードへ移るか</strong>を<strong>ヴォイスリーディング</strong>といいます。ここが滑らかだと、同じコード進行でも段違いに上品に響きます。</p>
+  <p>原則は2つだけ覚えれば十分です。</p>
+  <ul>
+    <li><strong>共通音は動かさない。</strong>隣りあうコードに同じ音があれば、その声部は保ったまま。例：<span class="nn">C→Am</span>はCとEが共通なので、最小限の動きで移れます。</li>
+    <li><strong>動く声部は、できるだけ近い音へ。</strong>大きく跳ばず、半音・全音で滑らせる。第4部の転回形やスラッシュコードは、まさにこのための道具です。</li>
+  </ul>
+  <p>クラシックの作法では、2つの声部が同じ向きに完全5度・8度で動く「並行5度・8度」を避ける、という有名なルールもあります（響きが痩せて聞こえるため）。ポップスでは絶対ではありませんが、<em class="t">声部がバラバラに大きく跳ばず、なめらかに織り合う</em>という感覚は、あらゆるジャンルで効きます。</p>
+  <div class="box point"><span class="lbl">第6部のまとめ</span>
+  <p>メロディはコードトーン（安定）とノンコードトーン（彩り）の往復でできていて、強拍の置き方とリズム・休符が「歌える」かを決める。コードの移り変わりは、共通音を保ち近くへ動かすと滑らかになる。——曲の三要素（リズム・和声・旋律）がそろいました。残りは、表現をさらに広げる発展領域です。</p>
+  </div>
+</section>
+
+<!-- ============ PART 7 ============ -->
+<section id="p7" class="part">
+  <div class="staff"><span class="pnum">PART Ⅶ</span></div>
+  <h2>モードと発展的ハーモニー</h2>
+  <p>ここからは表現の地平を広げる発展編。メジャー／マイナーだけでは出せない色を生む「モード」、そしてジャズ的な考え方の入り口へ。読み物として楽しんでください。</p>
+</section>
+
+<section id="s71" class="sec">
+  <h3><span class="sn">7 — 1</span>7つのモード（旋法）</h3>
+  <p>第2部で予告した<strong>モード</strong>。正体はとてもシンプルで、<strong>メジャースケールをどの音から始めるか</strong>を変えるだけ。白鍵だけ（Cメジャーの音）を使っても、どの音をホームにするかで7種類の表情が生まれます。これが教会旋法＝モードです。</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>モード</th><th>開始音</th><th>性格</th></tr></thead>
+    <tbody>
+    <tr><td>アイオニアン</td><td>C</td><td>＝メジャー。明るい基準</td></tr>
+    <tr><td>ドリアン</td><td>D</td><td>暗いが少し洒落た哀愁</td></tr>
+    <tr><td>フリジアン</td><td>E</td><td>不穏・スパニッシュ</td></tr>
+    <tr><td>リディアン</td><td>F</td><td>明るく浮遊・幻想的</td></tr>
+    <tr><td>ミクソリディアン</td><td>G</td><td>明るいがどこか土臭い</td></tr>
+    <tr><td>エオリアン</td><td>A</td><td>＝ナチュラルマイナー。哀愁</td></tr>
+    <tr><td>ロクリアン</td><td>B</td><td>最も不安定・特殊</td></tr>
+    </tbody>
+  </table></div>
+  <p>明るい順に並べると<strong>リディアン＞アイオニアン＞ミクソリディアン｜ドリアン＞エオリアン＞フリジアン＞ロクリアン</strong>。同じ7音でも、中心音ひとつで世界の明暗が連続的に変わる——音楽の不思議が凝縮された仕組みです。</p>
+  <div class="box try"><span class="lbl">聴き比べ</span>
+  <p class="playrow"><button class="play" data-play="scale" data-notes="62,64,65,67,69,71,72,74">Dドリアン</button><button class="play" data-play="scale" data-notes="65,67,69,71,72,74,76,77">Fリディアン</button><button class="play" data-play="scale" data-notes="64,65,67,69,71,72,74,76">Eフリジアン</button></p>
+  <p>すべて白鍵だけなのに、出発点が違うだけでまるで別の音階に聞こえます。</p>
+  </div>
+</section>
+
+<section id="s72" class="sec">
+  <h3><span class="sn">7 — 2</span>モーダル作曲</h3>
+  <p>モードを「曲の色」として使うのがモーダル作曲です。コツは2つ。ひとつは<strong>中心音を強く意識して保つ</strong>こと（ドリアンならDを終始ホームに感じさせる）。もうひとつは<strong>そのモードの“特徴音”を効かせる</strong>ことです。</p>
+  <p>たとえばドリアンの個性は、マイナーなのに<span class="nn">6番目の音が高い（長6度）</span>点。この音をメロディやコードで前に出すと、「ただの暗い」ではない、洗練された哀愁が立ち上がります。リディアンなら<span class="nn">高い4度（♯4）</span>、ミクソリディアンなら<span class="nn">低い7度（♭7）</span>が個性の決め手。<em class="t">機能和声が「帰る力」の音楽なら、モードは「色に浸る」音楽</em>——目的が違う、と捉えると使い分けられます。</p>
+</section>
+
+<section id="s73" class="sec">
+  <h3><span class="sn">7 — 3</span>ジャズ・ハーモニーの考え方</h3>
+  <p>ジャズは、これまで学んだ理論を<strong>最大限に拡張した世界</strong>です。新しい魔法というより、density（密度）と自由度を上げたもの。要点だけ紹介します。</p>
+  <ul>
+    <li><strong>四和音が基本。</strong>三和音ではなく、CM7・Dm7・G7…とセブンス以上が出発点。</li>
+    <li><strong>テンションが当たり前。</strong>9th・11th・13thを日常的に重ね、厚く色彩的な響きを作る。</li>
+    <li><strong>ツーファイブの連鎖。</strong>ⅱ–Ⅴ–Ⅰを部品として、次々と別のキーへ転がしていく。</li>
+    <li><strong>コードスケールという発想。</strong>「このコードのときはこのスケールで歌う／弾く」とコードとスケールを対応させ、アドリブの地図にする。</li>
+  </ul>
+  <p>つまりジャズ理論は、第3〜5部の延長線上にあります。土台ができていれば、あとは“どこまで盛るか”の感覚を磨くだけ。恐れる必要はありません。</p>
+</section>
+
+<section id="s74" class="sec">
+  <h3><span class="sn">7 — 4</span>ネガティブ・ハーモニー（発展）</h3>
+  <p>最後に、考え方として面白い発展トピックを一つ。<strong>ネガティブ・ハーモニー</strong>は、ある軸を中心に<strong>音を鏡のように反転させる</strong>という理論です。明るいメジャーの進行を“鏡映”すると、不思議な必然性をもったマイナー寄りの進行が現れる——近年、作編曲家の間で話題になった発想です。</p>
+  <p>実用というより、<em class="t">「協和・解決は一通りではない」「響きには鏡像がある」</em>という視点を与えてくれるもの。ここまで読み進めたあなたなら、こうした抽象的なアイデアも“遊び”として楽しめるはずです。深入りは任意——興味が湧いたら、第8部のあとに各自で探究してみてください。</p>
+  <div class="box point"><span class="lbl">第7部のまとめ</span>
+  <p>モードは「中心音を変えるだけ」で生まれる7つの色。特徴音を効かせれば、メジャー／マイナーを超えた表現ができる。ジャズはこれまでの理論の高密度な拡張で、土台があれば地続き。理論は閉じた規則集ではなく、開かれた探究の場です。次は最終部、すべてを<strong>一曲のかたち</strong>にまとめます。</p>
+  </div>
+</section>
+
+<!-- ============ PART 8 ============ -->
+<section id="p8" class="part">
+  <div class="staff"><span class="pnum">PART Ⅷ</span></div>
+  <h2>楽曲をかたちにする</h2>
+  <p>部品はすべて手に入りました。最後は、それらを組み上げて「一曲」にする視点と、ここから先へ歩き続けるための地図をお渡しします。</p>
+</section>
+
+<section id="s81" class="sec">
+  <h3><span class="sn">8 — 1</span>楽曲形式</h3>
+  <p>曲には、聴き手を迷わせないための<strong>構造</strong>があります。小さい単位から積み上がっていきます。</p>
+  <ul>
+    <li><strong>モチーフ</strong>……数音の最小フレーズ。曲の“種”。</li>
+    <li><strong>フレーズ</strong>……モチーフをつないだ、一息ぶんのまとまり。</li>
+    <li><strong>セクション</strong>……フレーズが集まったAメロ・Bメロ・サビなどの大きな塊。</li>
+  </ul>
+  <p>セクションの並べ方にも定番があります。<strong>AABA形式</strong>（同じAを2回→対比のB→Aに戻る。ジャズやスタンダード）、そしてポップスの主流<strong>ヴァース–コーラス形式</strong>（Aメロ＝ヴァース、Bメロ＝プリコーラス、サビ＝コーラス）。イントロ・間奏・アウトロを加えて一曲が組み上がります。</p>
+  <p>大事なのは<em class="t">「反復」と「対比」の設計</em>。同じものを繰り返すと安心と中毒性が生まれ、違うものを挟むと飽きずに引き込まれる。第5部のコード進行を「セクションごとに役割分担する」と考えると、構成と和声がつながります（例：サビだけ明るい進行に、Bメロは借用和音で陰りを）。</p>
+</section>
+
+<section id="s82" class="sec">
+  <h3><span class="sn">8 — 2</span>アレンジと音域</h3>
+  <p>同じコード進行でも、どの楽器がどの高さで鳴るかで印象は激変します。鍵になるのが<strong>音域の住み分け（周波数の整理）</strong>です。</p>
+  <p>原則は<strong>低い音ほど混ざると濁る</strong>こと。ベースとキックは最低域を担い、互いにぶつからないよう役割を分けます。中域はコード楽器とボーカル、高域はシンバルや装飾。同じ帯域に楽器が密集すると“団子”になって抜けが悪くなるので、各パートに<em class="t">居場所（高さの担当）を割り振る</em>意識が要ります。</p>
+  <p>コードのボイシング（音の重ね方・第4部の転回形）も、低い方では音を開いて広く、高い方では密に——とすると濁りが減ります。声には人それぞれ無理なく出せる音域があるので、ボーカル曲ではそこを最優先に、伴奏の高さを設計するのが実践的です。</p>
+</section>
+
+<section id="s83" class="sec">
+  <h3><span class="sn">8 — 3</span>移調の実務</h3>
+  <p>曲を別のキーに移すのが<strong>移調</strong>。歌い手の声に合わせる、楽器を弾きやすくする、といった現場の必需スキルです。難しく考える必要はありません——<strong>度数で考えていれば、移調はほぼ自動</strong>です。</p>
+  <p>たとえば進行を<span class="nn">Ⅰ–Ⅴ–ⅵ–Ⅳ</span>と度数で覚えていれば、Cキーなら<span class="nn">C–G–Am–F</span>、Dキーなら<span class="nn">D–A–Bm–G</span>と、当てはめるだけ。第4部で「コードは度数で覚える」と繰り返した理由が、ここで効いてきます。ギターなら<strong>カポタスト</strong>を使えば、押さえる形を変えずにキーだけ上げられます。</p>
+  <p>ボーカル曲では、まず<strong>サビの最高音と、Aメロの最低音</strong>が歌い手の音域に収まるキーを探すのが定石。キーを半音ずつ動かして、いちばん気持ちよく歌える位置に合わせます。</p>
+  <div class="box try"><span class="lbl">体感</span>
+  <p class="playrow"><button class="play" data-play="prog" data-notes="60,64,67;67,71,74;69,72,76;65,69,72">Cキーで Ⅰ–Ⅴ–ⅵ–Ⅳ</button><button class="play" data-play="prog" data-notes="62,66,69;69,73,76;71,74,78;67,71,74">Dキーで同じ進行</button></p>
+  <p>度数の関係（=響きの物語）はそのまま、全体の高さだけが移ります。これが移調です。</p>
+  </div>
+</section>
+
+<section id="s84" class="sec">
+  <h3><span class="sn">8 — 4</span>これからの学び方</h3>
+  <p>おめでとうございます。ここまでで、音の基礎から和声・旋律・モード・楽曲構成まで、音楽理論の幹を一通り歩き終えました。最後に、この知識を<strong>本物の力に育てる</strong>ための習慣をお渡しします。</p>
+  <ul>
+    <li><strong>耳コピをする。</strong>好きな曲のコードやメロディを、聴き取って再現してみる。理論は“答え合わせ”の道具として最速で身につきます。</li>
+    <li><strong>好きな曲を分析する。</strong>「このサビはなぜ刺さるのか」を、本書の言葉（借用和音、偽終止、特徴音…）で説明してみる。説明できた瞬間、それはあなたの技術になります。</li>
+    <li><strong>少しずつ毎日。</strong>1日5分、1つのコードを鳴らす、1つの進行を作る。継続が、知識を“反射”に変えます。</li>
+    <li><strong>そして、ルールを破る。</strong>理論は可能性を狭めるためでなく、<em class="t">意図して外すため</em>にあります。定石を知っているからこそ、外したときの効果が分かる。最後はあなたの耳が決めます。</li>
+  </ul>
+  <div class="box point"><span class="lbl">最後に</span>
+  <p>音楽理論は、ここで終わりではありません。和声法・対位法・管弦楽法・各ジャンル固有の語法——その先には広大な世界が続いています。でも、その地図を読むための<strong>基礎の言語</strong>は、もうあなたの中にあります。あとは鳴らし、作り、聴き、また鳴らすだけ。よい音楽を。</p>
+  </div>
+</section>
+
+<!-- ============ GLOSSARY ============ -->
+<section id="glossary" class="sec">
+  <h3><span class="sn">REFERENCE</span>用語集</h3>
+  <p>本文で出てきた中心的な言葉を、ふり返り用に短くまとめました。</p>
+  <dl class="gl">
+    <dt>オクターブ</dt><dd>周波数が2倍（または半分）になる音程。同じ音名で高さだけ違う関係。</dd>
+    <dt>半音／全音</dt><dd>隣りあう音の距離が半音。半音2つ分が全音。音階を作る最小単位。</dd>
+    <dt>音階（スケール）</dt><dd>12音から一定の並びで選んだ音の集合。メジャー（明）・マイナー（暗）が基本。</dd>
+    <dt>調（キー）／主音</dt><dd>どの音をホーム（主音）にしているか。曲の中心。</dd>
+    <dt>五度圏</dt><dd>12のキーを完全5度ずつ並べた地図。近いキーほど関係が深い。</dd>
+    <dt>音程／度数</dt><dd>2音の距離。下から両端を含めて数え、完全・長・短・増・減で質を表す。</dd>
+    <dt>トライトーン</dt><dd>半音6つの最も不安定な音程。ドミナントの解決力の源。</dd>
+    <dt>三和音／セブンス</dt><dd>3度で3つ重ねたコード／さらに1音足した4和音。</dd>
+    <dt>ダイアトニックコード</dt><dd>あるキーのスケール音だけで作る7つの公式コード。度数で覚える。</dd>
+    <dt>機能（T・SD・D）</dt><dd>トニック＝家、サブドミナント＝展開、ドミナント＝緊張。進行の役割。</dd>
+    <dt>カデンツ（終止）</dt><dd>フレーズの区切り方。全終止・半終止・偽終止・変終止。</dd>
+    <dt>代理コード</dt><dd>同じ機能の、音を共有する別コードへの置き換え。</dd>
+    <dt>セカンダリードミナント</dt><dd>キー内の他のコードを仮トニックとし、その手前に置くⅤ7。</dd>
+    <dt>借用和音</dt><dd>同主調などから借りてくるコード。明るい曲に陰影を足す。</dd>
+    <dt>転調</dt><dd>曲の途中でキーそのものを移すこと。</dd>
+    <dt>モード（旋法）</dt><dd>メジャースケールを別の音から始めて生まれる7つの音階・色。</dd>
+    <dt>コードトーン／ノンコードトーン</dt><dd>鳴っているコードに含まれる音／それ以外のスケール音。メロディの安定と彩り。</dd>
+    <dt>ヴォイスリーディング</dt><dd>コード移行時に各声部を滑らかに動かす技術。共通音を保ち近くへ。</dd>
+  </dl>
+</section>
+
+<!-- ============ AFTERWORD ============ -->
+<section id="after" class="sec afterword">
+  <h3><span class="sn">AFTERWORD</span>あとがき</h3>
+  <p>理論を学ぶと、これまで「なんとなく好き」だった曲の中に、作り手の選択が見えてきます。サビ前のひとつのコード、終わり方のわずかな違い、メロディが一瞬外れて戻るあの感じ——その一つひとつに、誰かの意図が宿っていたと分かる。それは、世界の解像度が上がるような体験です。</p>
+  <p>でも忘れないでほしいのは、<strong>理論はいつも音楽のあとからついてきた</strong>ということ。先にルールがあったのではなく、人が鳴らして「良い」と感じた響きを、後から言葉にしたものが理論です。だから最終的な審判は、いつもあなたの耳。本書の知識は、その耳をより自由にするための翼です。</p>
+  <p>ここまで読み通したあなたは、もう「何も知らない初心者」ではありません。地図を持って、自分の足で歩き出せる人です。さあ、楽器を、あるいはアプリを開いて、最初の一音を鳴らしてください。あなたの音楽が、ここから始まります。</p>
+  <p class="sig">— 音楽理論の教科書 ／ ゼロからすべてへ —</p>
+</section>
+
+<div class="end-rule"></div>
+</main>
+
+<script>
+/* ============ Audio engine ============ */
+(function(){
+  var AC=null;
+  function ac(){
+    if(!AC){ var C=window.AudioContext||window.webkitAudioContext; AC=new C(); }
+    if(AC.state==="suspended"){ AC.resume(); }
+    return AC;
+  }
+  function midiToFreq(m){ return 440*Math.pow(2,(m-69)/12); }
+  function tone(freq,start,dur,peak){
+    var c=ac();
+    var o=c.createOscillator(), g=c.createGain();
+    o.type="triangle"; o.frequency.value=freq;
+    o.connect(g); g.connect(c.destination);
+    g.gain.setValueAtTime(0.0001,start);
+    g.gain.linearRampToValueAtTime(peak,start+0.015);
+    g.gain.exponentialRampToValueAtTime(0.0006,start+dur);
+    o.start(start); o.stop(start+dur+0.03);
+  }
+  function chord(arr,dur){
+    var c=ac(), now=c.currentTime+0.03;
+    var peak=0.30/Math.max(1,Math.sqrt(arr.length));
+    arr.forEach(function(m){ tone(midiToFreq(m),now,dur||1.15,peak); });
+  }
+  function seq(arr,step,dur){
+    var c=ac(), now=c.currentTime+0.03;
+    arr.forEach(function(m,i){ tone(midiToFreq(m),now+i*(step||0.42),dur||0.5,0.30); });
+  }
+  function prog(chords,cd){
+    var c=ac(), now=c.currentTime+0.03; cd=cd||0.92;
+    chords.forEach(function(ch,i){
+      var peak=0.30/Math.max(1,Math.sqrt(ch.length));
+      ch.forEach(function(m){ tone(midiToFreq(m),now+i*cd,cd*0.95,peak); });
+    });
+  }
+  function parseNums(s){ return s.split(",").map(function(n){return parseInt(n,10);}); }
+
+  document.addEventListener("click",function(e){
+    var b=e.target.closest("[data-play]");
+    if(!b) return;
+    try{
+      var type=b.getAttribute("data-play");
+      var data=b.getAttribute("data-notes")||"";
+      if(type==="note"){ chord(parseNums(data),1.2); }
+      else if(type==="chord"){ chord(parseNums(data),1.3); }
+      else if(type==="scale"||type==="seq"){ seq(parseNums(data),type==="scale"?0.34:0.42); }
+      else if(type==="prog"){ prog(data.split(";").map(parseNums)); }
+      b.classList.add("playing");
+      setTimeout(function(){ b.classList.remove("playing"); },520);
+    }catch(err){ /* fail silent */ }
+  });
+
+  /* ============ Circle of fifths ============ */
+  var COF=[
+    {k:"C",t:60,acc:"♯♭なし"},{k:"G",t:67,acc:"♯1つ"},{k:"D",t:62,acc:"♯2つ"},
+    {k:"A",t:69,acc:"♯3つ"},{k:"E",t:64,acc:"♯4つ"},{k:"B",t:71,acc:"♯5つ"},
+    {k:"G♭",t:66,acc:"♭6つ"},{k:"D♭",t:61,acc:"♭5つ"},{k:"A♭",t:68,acc:"♭4つ"},
+    {k:"E♭",t:63,acc:"♭3つ"},{k:"B♭",t:70,acc:"♭2つ"},{k:"F",t:65,acc:"♭1つ"}
+  ];
+  var REL=["Am","Em","Bm","F#m","C#m","G#m","E♭m","B♭m","Fm","Cm","Gm","Dm"];
+  var SH=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  var FL=["C","D♭","D","E♭","E","F","G♭","G","A♭","A","B♭","B"];
+  var FLATKEY={ "F":1,"B♭":1,"E♭":1,"A♭":1,"D♭":1,"G♭":1 };
+  var DEG=[0,2,4,5,7,9,11], QUAL=["","m","m","","","m","dim"];
+  function diatonic(rootMidi,flat){
+    var names=flat?FL:SH, r=((rootMidi%12)+12)%12, out=[];
+    for(var i=0;i<7;i++){ out.push(names[(r+DEG[i])%12]+QUAL[i]); }
+    return out;
+  }
+  (function buildCOF(){
+    var svg=document.getElementById("cof"); if(!svg) return;
+    var NS="http://www.w3.org/2000/svg", cx=160, cy=160, rOut=126, rIn=82;
+    COF.forEach(function(o,i){
+      var ang=(i/12)*2*Math.PI - Math.PI/2;
+      var x=cx+Math.cos(ang)*rOut, y=cy+Math.sin(ang)*rOut;
+      var xi=cx+Math.cos(ang)*rIn, yi=cy+Math.sin(ang)*rIn;
+      var g=document.createElementNS(NS,"g"); g.setAttribute("class","seg"); g.setAttribute("data-i",i);
+      var c=document.createElementNS(NS,"circle");
+      c.setAttribute("cx",x); c.setAttribute("cy",y); c.setAttribute("r",24);
+      c.setAttribute("class","node"); g.appendChild(c);
+      var t=document.createElementNS(NS,"text");
+      t.setAttribute("x",x); t.setAttribute("y",y); t.textContent=o.k; g.appendChild(t);
+      var ci=document.createElementNS(NS,"circle");
+      ci.setAttribute("cx",xi); ci.setAttribute("cy",yi); ci.setAttribute("r",16);
+      ci.setAttribute("class","node"); ci.setAttribute("data-inner","1"); g.appendChild(ci);
+      var ti=document.createElementNS(NS,"text");
+      ti.setAttribute("x",xi); ti.setAttribute("y",yi); ti.setAttribute("class","min");
+      ti.textContent=REL[i]; g.appendChild(ti);
+      svg.appendChild(g);
+    });
+    var read=document.getElementById("cofRead");
+    svg.addEventListener("click",function(e){
+      var g=e.target.closest(".seg"); if(!g) return;
+      var i=+g.getAttribute("data-i"), o=COF[i];
+      Array.prototype.forEach.call(svg.querySelectorAll(".node"),function(n){ n.classList.remove("on"); });
+      Array.prototype.forEach.call(svg.querySelectorAll("text"),function(n){ n.classList.remove("lit"); });
+      g.querySelector(".node").classList.add("on");
+      g.querySelector("text").classList.add("lit");
+      chord([o.t,o.t+4,o.t+7],1.25);
+      var dia=diatonic(o.t,FLATKEY[o.k]);
+      read.innerHTML='<span class="k">'+o.k+' メジャー</span><span class="acc">調号：'+o.acc+'　平行調：'+REL[i]+'</span><span class="ch">'+dia.join("　")+'</span>';
+    });
+  })();
+
+  /* ============ TOC drawer ============ */
+  var drawer=document.getElementById("drawer"), scrim=document.getElementById("scrim");
+  function openTOC(){ drawer.classList.add("open"); scrim.classList.add("open"); }
+  function closeTOC(){ drawer.classList.remove("open"); scrim.classList.remove("open"); }
+  document.getElementById("tocBtn").addEventListener("click",openTOC);
+  document.getElementById("fab").addEventListener("click",openTOC);
+  document.getElementById("tocClose").addEventListener("click",closeTOC);
+  scrim.addEventListener("click",closeTOC);
+  Array.prototype.forEach.call(drawer.querySelectorAll("a"),function(a){
+    a.addEventListener("click",closeTOC);
+  });
+
+  /* ============ Theme toggle ============ */
+  document.getElementById("themeBtn").addEventListener("click",function(){
+    var root=document.documentElement;
+    var cur=root.getAttribute("data-theme");
+    if(!cur){
+      var dark=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;
+      cur=dark?"dark":"light";
+    }
+    root.setAttribute("data-theme", cur==="light"?"dark":"light");
+  });
+
+  /* ============ Scroll progress ============ */
+  var bar=document.getElementById("bar");
+  function onScroll(){
+    var h=document.documentElement, max=h.scrollHeight-h.clientHeight;
+    var p=max>0?(h.scrollTop/max)*100:0;
+    bar.style.width=p+"%";
+  }
+  document.addEventListener("scroll",onScroll,{passive:true});
+  onScroll();
+})();
+</script>
+</body>
+</html>
